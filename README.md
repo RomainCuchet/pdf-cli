@@ -1,4 +1,4 @@
-# pdftools 🗂️
+# pdf-cli 🗂️
 
 A Python CLI for sovereign PDF manipulation.
 

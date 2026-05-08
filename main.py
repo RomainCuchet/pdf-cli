@@ -106,6 +106,11 @@ def _success(msg: str) -> None:
     rprint(f"[bold green]✓[/] {msg}")
 
 
+def _check_overwrite(path: Path) -> None:
+    if path.exists():
+        typer.confirm(f"'{path.name}' already exists. Overwrite?", abort=True)
+
+
 def _info_table(rows: list[tuple[str, str]], title: str) -> None:
     table = Table(show_header=False, box=None, padding=(0, 2))
     table.add_column(style="dim")
@@ -189,6 +194,7 @@ def merge_cmd(
 
     paths = [_resolve(f) for f in files]
     out = _output_path(output, "merged.pdf")
+    _check_overwrite(out)
 
     writer = PdfWriter()
     total_pages = 0
@@ -255,6 +261,7 @@ def reorder_cmd(
     path = _resolve(file)
     total = _page_count(path)
     out = _output_path(output, f"{path.stem}_reordered.pdf")
+    _check_overwrite(out)
 
     if strict:
         if to is not None:
@@ -337,6 +344,7 @@ def delete_cmd(
     to_delete = set(_parse_page_ranges(pages, total))
     kept = [i for i in range(total) if i not in to_delete]
     out = _output_path(output, f"{path.stem}_deleted.pdf")
+    _check_overwrite(out)
 
     if not kept:
         rprint("[red]✗ Cannot delete all pages from the PDF.[/]")
@@ -388,6 +396,7 @@ def extract_cmd(
     total = _page_count(path)
     indices = _parse_page_ranges(pages, total)
     out = _output_path(output, f"{path.stem}_extracted.pdf")
+    _check_overwrite(out)
 
     reader = PdfReader(str(path))
     writer = PdfWriter()
@@ -430,6 +439,8 @@ def split_cmd(
     path = _resolve(file)
     total = _page_count(path)
     out_dir = (output_dir or Path.cwd() / f"{path.stem}_split").expanduser().resolve()
+    if out_dir.exists() and any(out_dir.iterdir()):
+        typer.confirm(f"'{out_dir.name}' already exists and is not empty. Continue?", abort=True)
     out_dir.mkdir(parents=True, exist_ok=True)
 
     reader = PdfReader(str(path))
@@ -502,6 +513,7 @@ def rotate_cmd(
     total = _page_count(path)
     to_rotate = set(_parse_page_ranges(pages, total))
     out = _output_path(output, f"{path.stem}_rotated.pdf")
+    _check_overwrite(out)
 
     reader = PdfReader(str(path))
     writer = PdfWriter()
